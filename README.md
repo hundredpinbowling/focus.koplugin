@@ -12,10 +12,11 @@ A KOReader plugin that keeps you on the page. Choose a number of minutes, and un
 
 Needs KOReader v2026.07.1 or newer and a touchscreen. It has been used on a Kobo Clara HD; other devices are untested. Page-turn buttons and keyboards are not blocked.
 
-1. Download this repository with **Code → Download ZIP** and unpack it, or clone it.
-2. Make sure the folder is called exactly `focus.koplugin`. The ZIP unpacks to `focus.koplugin-main`, which KOReader ignores until you rename it.
-3. Put the folder in KOReader's `plugins` folder (on a Kobo, `.adds/koreader/plugins`), so that `main.lua` ends up at `plugins/focus.koplugin/main.lua`.
-4. Restart KOReader.
+1. Download `focus.koplugin.zip` from the [latest release](https://github.com/hundredpinbowling/focus.koplugin/releases/latest) and unpack it.
+2. Put the `focus.koplugin` folder in KOReader's `plugins` folder (on a Kobo, `.adds/koreader/plugins`), so that `main.lua` ends up at `plugins/focus.koplugin/main.lua`.
+3. Restart KOReader.
+
+You can also put a clone of this repository there. If you use GitHub's **Download ZIP** instead, rename the folder to exactly `focus.koplugin`, or KOReader ignores it.
 
 ## Use
 
