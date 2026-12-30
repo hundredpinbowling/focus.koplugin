@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Focus doesn't work as it should
+labels: [needs-triage]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead. A photo of the screen helps if there was a message.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open a book
+        2. Start a focus session of 30 minutes
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: With a book open, long-press **Focus session** in KOReader's tools menu to see both.
+      placeholder: Focus 1.0.0, KOReader 2026.07.1
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: Kobo Clara HD
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        If KOReader crashed or Focus reported an error, paste the last part of `crash.log`
+        from KOReader's folder (on a Kobo, `.adds/koreader`). It can contain book titles and
+        file names, so remove anything you'd rather not make public.
+      render: text

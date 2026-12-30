@@ -268,7 +268,8 @@ function t.see(pattern)
     end
 end
 
-function t.tapText(wanted)
+-- The centre of whatever shows a text, in screen ratios.
+local function locate(wanted)
     local target
     for _, window in ipairs(t.windows()) do
         walk(window, function(text, tappable)
@@ -277,8 +278,11 @@ function t.tapText(wanted)
     end
     t.check(target, "nothing to tap called '" .. wanted .. "'")
     local dimen, screen = target.dimen, Device.screen
-    t.tap((dimen.x + dimen.w / 2) / screen:getWidth(), (dimen.y + dimen.h / 2) / screen:getHeight())
+    return (dimen.x + dimen.w / 2) / screen:getWidth(), (dimen.y + dimen.h / 2) / screen:getHeight()
 end
+
+function t.tapText(wanted) t.tap(locate(wanted)) end
+function t.holdText(wanted) t.hold(locate(wanted)) end
 
 function t.typeText(text)
     for char in text:gmatch(".") do
@@ -367,6 +371,17 @@ end
 ------------------------------------------------------------- focus session steps
 
 local REMINDER = "^Focus session: %d+ min left$"
+
+-- Opens KOReader's menu where the plugin adds its item.
+function t.openToolsMenu()
+    t.tap(0.5, 0.05)
+    t.tapText("icon:appbar.tools")
+    for _ = 1, 5 do
+        if t.see("^Focus session$") then return end
+        t.tapText("icon:chevron.right")
+    end
+    t.check(false, "no 'Focus session' in the menu")
+end
 
 function t.openPicker()
     t.assign("hold_bottom_left_corner", { start_focus_session = true })

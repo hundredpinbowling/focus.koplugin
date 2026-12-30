@@ -1,13 +1,3 @@
-local function openMenu(t)
-    t.tap(0.5, 0.05)
-    t.tapText("icon:appbar.tools")
-    for _ = 1, 5 do
-        if t.see("^Focus session$") then return end
-        t.tapText("icon:chevron.right")
-    end
-    t.check(false, "no 'Focus session' in the menu")
-end
-
 return {
     { "without a session KOReader works as usual", function(t)
         t.goTo(3)
@@ -22,7 +12,7 @@ return {
         t.check(#t.windows() > 0, "no dictionary window")
     end },
     { "a session is started from the menu", function(t)
-        openMenu(t)
+        t.openToolsMenu()
         t.tapText("Focus session")
         t.check(t.see("^30"), "the picker does not start at 30")
         t.tapText("Start")

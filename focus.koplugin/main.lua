@@ -19,6 +19,7 @@ local InputDialog = require("ui/widget/inputdialog")
 local Notification = require("ui/widget/notification")
 local SpinWidget = require("ui/widget/spinwidget")
 local UIManager = require("ui/uimanager")
+local Version = require("version")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local exitphrase = require("exitphrase")
 local T = require("ffi/util").template
@@ -29,6 +30,8 @@ local MINUTES_SETTING = "focus_session_minutes"
 local DEFAULT_MINUTES = 30
 local MIN_MINUTES = 1
 local MAX_MINUTES = 180
+
+local ISSUES_URL = "https://github.com/hundredpinbowling/reading-mode/issues"
 
 -- Dispatcher actions a gesture may trigger during a session.
 local ALLOWED_ACTIONS = {
@@ -118,7 +121,14 @@ function Focus:addToMainMenu(menu_items)
         text = _("Focus session"),
         sorting_hint = "tools",
         callback = function() self:onStartFocusSession() end,
+        help_text = self:aboutText(),
     }
+end
+
+-- What a bug report needs.
+function Focus:aboutText()
+    return T(_("Focus %1, KOReader %2\nReport problems at:\n%3"),
+        self.version, Version:getShortVersion(), ISSUES_URL)
 end
 
 -- Starting ----------------------------------------------------------------
