@@ -12,7 +12,7 @@ A KOReader plugin that keeps you on the page. Choose a number of minutes, and un
 
 Needs KOReader v2026.07.1 or newer and a touchscreen. It has been used on a Kobo Clara HD; other devices are untested. Page-turn buttons and keyboards are not blocked.
 
-Copy the `focus.koplugin` folder into KOReader's `plugins` folder (on a Kobo, `.adds/koreader/plugins`) and restart KOReader.
+Copy the `focus.koplugin` folder inside this repository into KOReader's `plugins` folder (on a Kobo, `.adds/koreader/plugins`) and restart KOReader.
 
 ## Use
 
@@ -24,7 +24,7 @@ If a KOReader update changes something Focus depends on, it refuses to start a s
 
 ## Report a problem
 
-[Open a bug report](https://github.com/hundredpinbowling/reading-mode/issues/new?template=bug_report.yml). Long-press **Focus session** in the tools menu to see the versions it asks for.
+[Open a bug report](https://github.com/hundredpinbowling/focus.koplugin/issues/new?template=bug_report.yml). Long-press **Focus session** in the tools menu to see the versions it asks for.
 
 ## Development
 

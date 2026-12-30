@@ -34,7 +34,7 @@ local MIN_MINUTES = 1
 local MAX_MINUTES = 180
 
 local MIN_KOREADER = "v2026.07.1"
-local ISSUES_URL = "https://github.com/hundredpinbowling/reading-mode/issues"
+local ISSUES_URL = "https://github.com/hundredpinbowling/focus.koplugin/issues"
 
 -- Dispatcher actions a gesture may trigger during a session.
 local ALLOWED_ACTIONS = {
