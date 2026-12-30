@@ -46,6 +46,16 @@ return {
         t.check(t.see("session has ended.*simulated.*Focus %d.*/issues"), "no explanation")
         t.checkNothingBlocked()
     end },
+    { "an error when the time is up still ends the session", function(t)
+        local UIManager = require("ui/uimanager")
+        t.startSession()
+        local isWidgetShown = UIManager.isWidgetShown
+        UIManager.isWidgetShown = function() error("simulated") end
+        t.pass(31)
+        UIManager.isWidgetShown = isWidgetShown
+        t.check(t.see("session has ended.*simulated"), "no explanation")
+        t.checkNothingBlocked()
+    end },
     { "an error in an allowed action leaves no gesture blocked", function(t)
         local Dispatcher = require("dispatcher")
         t.assign("two_finger_swipe_east", { full_refresh = true })

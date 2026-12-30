@@ -112,7 +112,9 @@ local Focus = WidgetContainer:extend{
 function Focus:init()
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
-    self.on_time_up = function() self:checkTime() end
+    self.on_time_up = function()
+        self:abortOnError(function() self:checkTime() end)
+    end
     -- Called for any input to any window, before it is handled.
     UIManager.event_hook:registerWidget("InputEvent", self)
 end
@@ -185,9 +187,11 @@ function Focus:findProblem()
     end
 end
 
--- Something went wrong during a session: rather unblock everything than leave
--- the reader stuck, or let the error take KOReader down.
-function Focus:abortSession(err)
+-- If something goes wrong during a session: rather unblock everything than
+-- leave the reader stuck, or let the error take KOReader down.
+function Focus:abortOnError(action)
+    local ok, err = xpcall(action, debug.traceback)
+    if ok then return end
     logger.err("Focus: session ended by an error:", err)
     self:endSession()
     UIManager:show(InfoMessage:new{
@@ -346,8 +350,7 @@ function Focus:takeOverEvents()
 
     takeOver(self.ui, function(event)
         if event.handler == "onGesture" then
-            local ok, err = xpcall(function() self:handleGesture(event.args[1]) end, debug.traceback)
-            if not ok then self:abortSession(err) end
+            self:abortOnError(function() self:handleGesture(event.args[1]) end)
             return true
         elseif event.handler == "onEndOfBook" then
             -- KOReader's own end of book action then runs without a session.
