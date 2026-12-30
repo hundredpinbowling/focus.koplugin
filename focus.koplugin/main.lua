@@ -15,6 +15,7 @@ local ButtonDialog = require("ui/widget/buttondialog")
 local Device = require("device")
 local Dispatcher = require("dispatcher")
 local Event = require("ui/event")
+local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local Notification = require("ui/widget/notification")
 local SpinWidget = require("ui/widget/spinwidget")
@@ -22,6 +23,7 @@ local UIManager = require("ui/uimanager")
 local Version = require("version")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local exitphrase = require("exitphrase")
+local logger = require("logger")
 local T = require("ffi/util").template
 local _ = require("gettext")
 local C_ = _.pgettext
@@ -31,6 +33,7 @@ local DEFAULT_MINUTES = 30
 local MIN_MINUTES = 1
 local MAX_MINUTES = 180
 
+local MIN_KOREADER = "v2026.07.1"
 local ISSUES_URL = "https://github.com/hundredpinbowling/reading-mode/issues"
 
 -- Dispatcher actions a gesture may trigger during a session.
@@ -80,6 +83,9 @@ local BOTTOM_PANEL_ZONES = {
     readerconfigmenu_pan = true,
     readerconfigmenu_ext_pan = true,
 }
+
+-- Without these a reader could not turn pages or reach the early exit.
+local REQUIRED_ZONES = { "tap_forward", "tap_backward", "readermenu_tap", "readermenu_swipe" }
 
 -- Steps on the way to a complete gesture; these never call for a reminder.
 local PARTIAL_GESTURES = {
@@ -131,6 +137,65 @@ function Focus:aboutText()
         self.version, Version:getShortVersion(), ISSUES_URL)
 end
 
+-- Failing safely ----------------------------------------------------------
+
+-- The plugin relies on KOReader internals that an update may change. Returns
+-- why a session would not work properly, or nil if all is well.
+function Focus:findProblem()
+    if not Device:isTouchDevice() then return _("Focus needs a touchscreen.") end
+    local version = Version:getNormalizedCurrentVersion()
+    -- Builds of unknown version (nil or 0) are judged by the checks below alone.
+    if version and version > 0 and version < Version:getNormalizedVersion(MIN_KOREADER) then
+        return T(_("Focus needs KOReader %1 or newer."), MIN_KOREADER)
+    end
+
+    local function missing(what)
+        return T(_("This version of Focus does not work with this version of KOReader (missing: %1)."), what)
+    end
+    local ui = self.ui
+    local needed = {
+        { UIManager, "UIManager", "isWidgetShown", "function" },
+        { ui, "ui", "handleEvent", "function" },
+        { ui, "ui", "onGesture", "function" },
+        { ui, "ui", "active_widgets", "table" },
+        { ui, "ui", "_ordered_touch_zones", "table" },
+        { ui.bookmark, "bookmark", "isPageBookmarked", "function" },
+        { ui.bookmark, "bookmark", "onToggleBookmark", "function" },
+    }
+    if ui.gestures then -- readers may have turned this plugin off
+        table.insert(needed, { ui.gestures, "gestures", "gestures", "table" })
+        table.insert(needed, { ui.gestures, "gestures", "gestureAction", "function" })
+    end
+    for _i, need in ipairs(needed) do
+        local owner, owner_name, field, kind = unpack(need, 1, 4)
+        if type(owner) ~= "table" or type(owner[field]) ~= kind then
+            return missing(owner_name .. "." .. field)
+        end
+    end
+
+    local zones = {}
+    for _i, zone in ipairs(ui._ordered_touch_zones) do
+        if not (zone.def and zone.def.id and zone.gs_range and zone.gs_range.match and zone.handler) then
+            return missing("touch zones")
+        end
+        zones[zone.def.id] = true
+    end
+    for _i, id in ipairs(REQUIRED_ZONES) do
+        if not zones[id] then return missing(id) end
+    end
+end
+
+-- Something went wrong during a session: rather unblock everything than leave
+-- the reader stuck, or let the error take KOReader down.
+function Focus:abortSession(err)
+    logger.err("Focus: session ended by an error:", err)
+    self:endSession()
+    UIManager:show(InfoMessage:new{
+        text = T(_("Something went wrong, so the focus session has ended.\n\n%1\n\n%2"),
+            tostring(err):match("^[^\n]*"), self:aboutText()),
+    })
+end
+
 -- Starting ----------------------------------------------------------------
 
 local function clampMinutes(minutes)
@@ -140,6 +205,14 @@ end
 
 function Focus:onStartFocusSession()
     if self.end_time then return true end
+    local problem = self:findProblem()
+    if problem then
+        logger.warn("Focus: no session started:", problem)
+        UIManager:show(InfoMessage:new{
+            text = T(_("%1\n\nTo be safe, no session was started.\n\n%2"), problem, self:aboutText()),
+        })
+        return true
+    end
     UIManager:show(SpinWidget:new{
         title_text = _("Focus session"),
         value = clampMinutes(G_reader_settings:readSetting(MINUTES_SETTING)),
@@ -273,7 +346,8 @@ function Focus:takeOverEvents()
 
     takeOver(self.ui, function(event)
         if event.handler == "onGesture" then
-            self:handleGesture(event.args[1])
+            local ok, err = xpcall(function() self:handleGesture(event.args[1]) end, debug.traceback)
+            if not ok then self:abortSession(err) end
             return true
         elseif event.handler == "onEndOfBook" then
             -- KOReader's own end of book action then runs without a session.
@@ -392,8 +466,9 @@ function Focus:runAssignedActions(zone, ges)
         end
         return original(this, name, ...)
     end
-    local handled = zone.handler(ges)
-    gestures.gestureAction = previous
+    local ok, handled = pcall(zone.handler, ges)
+    gestures.gestureAction = previous -- also after an error, or it would go on blocking
+    if not ok then error(handled, 0) end
     return handled, blocked
 end
 
