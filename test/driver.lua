@@ -8,9 +8,9 @@ real ones. Only the clock is faked, and the light is KOReader's simulated one.
 ]]
 
 local profile = os.getenv("FOCUS_TEST_PROFILE")
-local test_dir = os.getenv("FOCUS_TEST_DIR")
+local specs_dir = os.getenv("FOCUS_TEST_SPECS")
 local phase = tonumber(os.getenv("FOCUS_TEST_PHASE"))
-local test = dofile(test_dir .. "/specs/" .. os.getenv("FOCUS_TEST_SPEC") .. ".lua")[tonumber(os.getenv("FOCUS_TEST_INDEX"))]
+local test = dofile(specs_dir .. "/" .. os.getenv("FOCUS_TEST_SPEC") .. ".lua")[tonumber(os.getenv("FOCUS_TEST_INDEX"))]
 
 if not _G.focus_test_clock then
     ---------------------------------------------------------------- early stage
@@ -295,6 +295,12 @@ function t.closeWindows()
     while #t.windows() > 0 do UIManager:close(t.windows()[#t.windows()]) end
     ReaderUI.instance.highlight:clear()
     t.wait(0.1)
+end
+
+-- Used by test/make-screenshots.
+function t.screenshot(name)
+    UIManager:forceRePaint()
+    Device.screen:shot(os.getenv("FOCUS_SCREENSHOTS") .. "/" .. name .. ".png")
 end
 
 -- Does something and returns the screen refreshes it caused, one per line.

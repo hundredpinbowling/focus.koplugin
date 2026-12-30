@@ -6,6 +6,7 @@
 #   test/run blocking pinch     only tests in it whose name contains "pinch"
 # Each test gets its own KOReader process and its own settings folder.
 # Tests mostly wait for touches to play out, so two run per processor (see JOBS).
+# test/make-screenshots sets SPECS, SCREEN_W, SCREEN_H, SCREEN_DPI and SCREENSHOTS.
 # Set KEEP=1 to keep those folders, with their logs, under .koreader/runs/.
 set -euo pipefail
 
@@ -15,6 +16,8 @@ if [ "${1:-}" = --nightly ]; then build=nightly; shift; fi
 koreader="$("$here/fetch-koreader" "$build")"
 spec="${1:-}"
 filter="${2:-}"
+
+specs_dir="${SPECS:-$here/specs}"
 
 mkdir -p "$here/../.koreader/runs"
 runs="$(mktemp -d "$(cd "$here/../.koreader/runs" && pwd)/XXXXXX")"
@@ -28,6 +31,7 @@ run_one() {
     ln -s "$here/driver.lua" "$profile/home/patches/1-driver.lua"
     ln -s "$here/driver.lua" "$profile/home/patches/2-driver.lua"
     cp "$here"/fixtures/* "$profile/books/"
+    if [ -n "${SCREENSHOTS:-}" ]; then cp "$specs_dir"/*.html "$profile/books/"; fi
 
     # A test may ask for a restart; it then continues in the next phase.
     local phase=1
@@ -37,8 +41,9 @@ run_one() {
             cd "$koreader"
             exec env -i PATH="$PATH" ${KO_DEBUG:+KO_DEBUG=1} HOME="$profile" LC_ALL=C.UTF-8 KO_HOME="$profile/home" \
                 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
-                EMULATE_READER_W=600 EMULATE_READER_H=800 \
-                FOCUS_TEST_DIR="$here" FOCUS_TEST_PROFILE="$profile" FOCUS_TEST_PHASE="$phase" \
+                EMULATE_READER_W="${SCREEN_W:-600}" EMULATE_READER_H="${SCREEN_H:-800}" \
+                ${SCREEN_DPI:+EMULATE_READER_DPI="$SCREEN_DPI"} FOCUS_SCREENSHOTS="${SCREENSHOTS:-}" \
+                FOCUS_TEST_SPECS="$specs_dir" FOCUS_TEST_PROFILE="$profile" FOCUS_TEST_PHASE="$phase" \
                 FOCUS_TEST_SPEC="$spec" FOCUS_TEST_INDEX="$index" \
                 timeout -k 5 90 ./luajit reader.lua ${KO_DEBUG:+-d -v}
         ) >"$profile/log.$phase" 2>&1 || true
@@ -55,12 +60,12 @@ run_one() {
     fi
 }
 export -f run_one
-export here koreader runs
+export here koreader runs specs_dir
 
 status=0
 specs=()
-for file in "$here"/specs/${spec:-*}.lua; do specs+=("$(basename "$file" .lua)"); done
-(cd "$koreader" && ./luajit "$here/list.lua" "$here" "$filter" "${specs[@]}") >"$runs/tests"
+for file in "$specs_dir"/${spec:-*}.lua; do specs+=("$(basename "$file" .lua)"); done
+(cd "$koreader" && ./luajit "$here/list.lua" "$specs_dir" "$filter" "${specs[@]}") >"$runs/tests"
 [ -s "$runs/tests" ] || { echo "No tests match" >&2; exit 1; }
 tr '\n' '\0' <"$runs/tests" |
     xargs -0 -P "${JOBS:-$(($(nproc) * 2))}" -I{} bash -c 'IFS="	" read -r s i n <<<"$1"; run_one "$s" "$i" "$n"' _ {} \

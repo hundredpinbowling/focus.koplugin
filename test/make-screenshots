@@ -1,0 +1,7 @@
+#!/bin/bash
+# Regenerates the pictures in docs/screenshots, at the resolution of a Clara HD.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$here/../docs/screenshots"
+SCREENSHOTS="$(cd "$here/../docs/screenshots" && pwd)" SPECS="$here/screenshots" \
+    SCREEN_W=1072 SCREEN_H=1448 SCREEN_DPI=300 "$here/run"
