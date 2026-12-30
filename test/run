@@ -58,7 +58,9 @@ export -f run_one
 export here koreader runs
 
 status=0
-(cd "$koreader" && ./luajit "$here/list.lua" "$here" "$spec" "$filter") >"$runs/tests"
+specs=()
+for file in "$here"/specs/${spec:-*}.lua; do specs+=("$(basename "$file" .lua)"); done
+(cd "$koreader" && ./luajit "$here/list.lua" "$here" "$filter" "${specs[@]}") >"$runs/tests"
 [ -s "$runs/tests" ] || { echo "No tests match" >&2; exit 1; }
 tr '\n' '\0' <"$runs/tests" |
     xargs -0 -P "${JOBS:-$(($(nproc) * 2))}" -I{} bash -c 'IFS="	" read -r s i n <<<"$1"; run_one "$s" "$i" "$n"' _ {} \

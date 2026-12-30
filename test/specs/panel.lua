@@ -25,6 +25,12 @@ return {
         t.check(t.see("^30 min left$"))
         t.equal(#t.windows(), 1, "windows")
     end },
+    { "dragging slowly down from the top opens the panel", function(t)
+        t.startSession()
+        t.drag(0.5, 0.05, 0.5, 0.5)
+        t.check(t.see("^30 min left$"))
+        t.equal(#t.windows(), 1, "windows")
+    end },
     { "readers who open the menu only by swiping open the panel that way",
         settings = { activate_menu = "swipe" }, function(t)
         t.goTo(10)

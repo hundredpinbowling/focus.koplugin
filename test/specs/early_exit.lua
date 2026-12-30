@@ -10,8 +10,8 @@ return {
         t.equal(t.phrase(), phrase, "phrase while typing")
         t.tapText("End session")
         t.equal(#t.windows(), 0, "windows")
-        t.check(not t.sessionIsActive(), "still active")
         t.equal(t.page(), 10, "page")
+        t.checkUnlocked()
     end },
     { "a typo can be corrected without starting again", function(t)
         t.startSession()

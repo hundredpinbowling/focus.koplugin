@@ -339,6 +339,12 @@ function t.switchBook(name)
     t.closeWindows()
 end
 
+-- As KOReader does by itself some time after a change of font or layout.
+function t.reloadBook()
+    ReaderUI.instance:reloadDocument(nil, true)
+    t.wait(1)
+end
+
 function t.assign(gesture, actions)
     ReaderUI.instance.gestures.gestures[gesture] = actions
 end
@@ -415,6 +421,24 @@ end
 function t.openPanel()
     t.tap(0.5, 0.05)
     t.check(t.see("^Close$"), "the focus panel did not open")
+end
+
+function t.checkMenuOpens()
+    t.closeWindows()
+    t.tap(0.5, 0.05)
+    t.check(t.see("^icon:appbar.tools$"), "KOReader's menu does not open")
+    t.closeWindows()
+end
+
+function t.checkUnlocked()
+    t.checkMenuOpens()
+    t.goTo(10)
+    t.hold(0.5, 0.3)
+    t.check(#t.windows() > 0 and not t.see("^Focus session"), "long-press does not work")
+    t.closeWindows()
+    local font_size = t.ui().document.configurable.font_size
+    t.spread()
+    t.check(t.ui().document.configurable.font_size > font_size, "spreading does not work")
 end
 
 co = coroutine.create(function()

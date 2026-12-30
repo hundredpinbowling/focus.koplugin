@@ -95,6 +95,7 @@ local Focus = WidgetContainer:extend{
     name = "focus",
     is_doc_only = true,
     end_time = nil, -- clock time at which the session ends; nil without a session
+    menu_drag = nil, -- "top" or "bottom" while a finger drags from that menu's area
 }
 
 function Focus:init()
@@ -149,15 +150,35 @@ end
 
 function Focus:startSession(minutes)
     if self.end_time then return end
-    self.end_time = os.time() + minutes * 60
-
     -- These modes of paged documents turn page-turn gestures into skimming.
     local paging = self.ui.paging
     if paging and paging.bookmark_flipping_mode then paging:onToggleBookmarkFlipping() end
     if paging and paging.page_flipping_mode then paging:onTogglePageFlipping() end
 
+    self:activate(os.time() + minutes * 60)
+end
+
+function Focus:activate(end_time)
+    self.end_time = end_time
     self:takeOverEvents()
     self:checkTime()
+end
+
+-- KOReader reloads the open book by itself some time after a change of font or
+-- layout, which replaces this instance. The session then moves to the new one,
+-- through the class (in memory only).
+function Focus:onPreserveCurrentSession()
+    if self.end_time then
+        Focus.moving_session = { file = self.ui.document.file, end_time = self.end_time }
+    end
+end
+
+function Focus:onReaderReady()
+    local moving = Focus.moving_session
+    Focus.moving_session = nil
+    if moving and moving.file == self.ui.document.file then
+        self:activate(moving.end_time)
+    end
 end
 
 -- Time and endings --------------------------------------------------------
@@ -200,11 +221,16 @@ function Focus:endSession()
     self.end_time = nil
     UIManager:unschedule(self.on_time_up)
     self:giveBackEvents()
-    for _i, window in ipairs({ "panel", "exit_dialog", "reminder" }) do
-        if self[window] then
-            UIManager:close(self[window])
-            self[window] = nil
-        end
+    self.menu_drag = nil
+    self:closeWindow("panel")
+    self:closeWindow("exit_dialog")
+    self:closeWindow("reminder")
+end
+
+function Focus:closeWindow(name)
+    if self[name] then
+        UIManager:close(self[name])
+        self[name] = nil
     end
 end
 
@@ -261,27 +287,39 @@ end
 -- mentioned here (links, highlights, status bar, other plugins) are treated as
 -- if they weren't there.
 function Focus:handleGesture(ges)
-    local blocked = false
+    -- A slow drag has no swipe at its end, so it is answered on release.
+    local drag = self.menu_drag
+    if drag and ges.ges == "pan" then return end
+    self.menu_drag = nil
+    if drag and ges.ges == "pan_release" then
+        if drag == "top" then self:showPanel() else self:showReminder() end
+        return
+    end
+
+    local only_top_menu = false -- set once the gesture turns out to be blocked
     for _i, zone in ipairs(self.ui._ordered_touch_zones) do
         local id = zone.def.id
         if TOP_MENU_ZONES[id] then
             if zone.gs_range:match(ges) and self:opensMenu(ges, "south") then
-                if ges.ges ~= "pan" then
+                if ges.ges == "pan" then
+                    self.menu_drag = "top"
+                else
                     self:cancelPan()
                     self:showPanel()
                 end
                 return
             end
-        elseif blocked then -- luacheck: ignore
-            -- Only the top menu area still matters.
-        elseif BOTTOM_PANEL_ZONES[id] then
-            blocked = zone.gs_range:match(ges) and self:opensMenu(ges, "north")
-        elseif PAGE_TURN_ZONES[id] then
-            if zone.gs_range:match(ges) and zone.handler(ges) then return end
-        elseif self:isAssignableGesture(id) and zone.gs_range:match(ges) then
-            local handled
-            handled, blocked = self:runAssignedActions(zone, ges)
-            if handled and not blocked then return end
+        elseif not only_top_menu then
+            if BOTTOM_PANEL_ZONES[id] then
+                only_top_menu = zone.gs_range:match(ges) and self:opensMenu(ges, "north")
+                if only_top_menu and ges.ges == "pan" then self.menu_drag = "bottom" end
+            elseif PAGE_TURN_ZONES[id] then
+                if zone.gs_range:match(ges) and zone.handler(ges) then return end
+            elseif self:isAssignableGesture(id) and zone.gs_range:match(ges) then
+                local handled
+                handled, only_top_menu = self:runAssignedActions(zone, ges)
+                if handled and not only_top_menu then return end
+            end
         end
     end
     if not PARTIAL_GESTURES[ges.ges] then
@@ -346,7 +384,7 @@ function Focus:runAssignedActions(zone, ges)
 end
 
 function Focus:showReminder()
-    if self.reminder then UIManager:close(self.reminder) end
+    self:closeWindow("reminder")
     self.reminder = Notification:new{
         text = T(_("Focus session: %1"), self:timeLeftText()),
         -- Any gesture closes a notification, including the release that ends
@@ -366,12 +404,12 @@ function Focus:showPanel()
             text = text,
             enabled = enabled,
             callback = function()
-                self:closePanel()
+                self:closeWindow("panel")
                 if callback then callback() end
             end,
         }}
     end
-    self:closePanel()
+    self:closeWindow("panel")
     self.panel = ButtonDialog:new{
         title = self:timeLeftText(),
         title_align = "center",
@@ -390,13 +428,6 @@ function Focus:showPanel()
     UIManager:show(self.panel)
 end
 
-function Focus:closePanel()
-    if self.panel then
-        UIManager:close(self.panel)
-        self.panel = nil
-    end
-end
-
 -- Early exit --------------------------------------------------------------
 
 function Focus:showExitDialog()
@@ -408,7 +439,7 @@ function Focus:showExitDialog()
             {
                 text = _("Cancel"),
                 id = "close",
-                callback = function() self:closeExitDialog() end,
+                callback = function() self:closeWindow("exit_dialog") end,
             },
             {
                 text = _("End session"),
@@ -425,13 +456,6 @@ function Focus:showExitDialog()
     }
     UIManager:show(self.exit_dialog)
     self.exit_dialog:onShowKeyboard()
-end
-
-function Focus:closeExitDialog()
-    if self.exit_dialog then
-        UIManager:close(self.exit_dialog)
-        self.exit_dialog = nil
-    end
 end
 
 return Focus

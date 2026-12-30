@@ -30,6 +30,8 @@ return {
     blocks("spreading", function(t) t.spread() end),
     blocks("tapping the bottom panel area", function(t) t.tap(0.5, 0.9) end),
     blocks("swiping up from the bottom", function(t) t.swipe(0.5, 0.95, 0.5, 0.5) end),
+    blocks("dragging slowly up from the bottom", function(t) t.drag(0.5, 0.95, 0.5, 0.5) end),
+    blocks("tapping the status bar", function(t) t.tap(0.5, 0.99) end),
     blocks("the 10-page jump", function(t) t.doubleTap(0.8, 0.5) end, { settings = { disable_double_tap = false } }),
     blocks("a screenshot", function(t) t.twoFingerTap(0.05, 0.05, 0.95, 0.95) end),
     blocks("a default multiswipe", function(t) t.multiswipe({ 0.3, 0.6 }, { 0.3, 0.3 }, { 0.8, 0.3 }) end),
