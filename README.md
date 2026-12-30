@@ -27,3 +27,7 @@ Update KOReader first if it is older than v2026.07.1.
 - [x] The exit phrase can be typed without frustration
 - [x] The reminder is readable, including after a long-press
 - [x] Restarting KOReader during a session clears it
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE), the same as KOReader.

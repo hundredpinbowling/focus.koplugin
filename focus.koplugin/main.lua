@@ -6,6 +6,8 @@ one ReaderUI instance showing the book, and decides what each gesture may do.
 Other windows are left alone, so popups can be dismissed as usual, and blocking
 is back as soon as they close. Nothing about a session is ever saved.
 
+SPDX-License-Identifier: AGPL-3.0-only
+
 @module koplugin.Focus
 --]]--
 
