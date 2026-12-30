@@ -23,6 +23,14 @@ return {
         t.startSession()
         t.check(t.sessionIsActive())
     end },
+    { "the picker explains the session and the way out", function(t)
+        t.openPicker()
+        t.check(t.see("only turning pages.*Tap the top of the screen.*end early"), "no explanation")
+    end },
+    { "the picker names the gesture that opens the reader's menu", settings = { activate_menu = "swipe" }, function(t)
+        t.openPicker()
+        t.check(t.see("Swipe down from the top of the screen.*end early"), "wrong gesture")
+    end },
     { "cancelling the picker does not start a session", function(t)
         t.openPicker()
         t.tapText("Cancel")

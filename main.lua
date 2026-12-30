@@ -219,6 +219,7 @@ function Focus:onStartFocusSession()
     end
     UIManager:show(SpinWidget:new{
         title_text = _("Focus session"),
+        info_text = self:explanation(),
         value = clampMinutes(G_reader_settings:readSetting(MINUTES_SETTING)),
         value_min = MIN_MINUTES,
         value_max = MAX_MINUTES,
@@ -235,6 +236,14 @@ function Focus:onStartFocusSession()
         end,
     })
     return true
+end
+
+function Focus:explanation()
+    local way_out = self.ui.menu.activation_menu == "swipe"
+        and _("Swipe down from the top of the screen for the time left, or to end early.")
+        or _("Tap the top of the screen for the time left, or to end early.")
+    return _("Until the time is up, only turning pages, bookmarking, adjusting the light and sleep work.")
+        .. "\n\n" .. way_out
 end
 
 function Focus:startSession(minutes)
