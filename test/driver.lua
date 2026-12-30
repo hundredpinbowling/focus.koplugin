@@ -293,8 +293,17 @@ function t.closeWindows()
     t.wait(0.1)
 end
 
-function t.screenshot(name)
-    Device.screen:shot(profile .. "/" .. name .. ".png")
+-- Does something and returns the screen refreshes it caused, one per line.
+function t.refreshesDuring(action)
+    local refreshes = {}
+    local original = UIManager._refresh
+    UIManager._refresh = function(this, mode, region, ...)
+        if mode then table.insert(refreshes, mode .. " " .. tostring(region or "full screen")) end
+        return original(this, mode, region, ...)
+    end
+    action()
+    UIManager._refresh = original
+    return table.concat(refreshes, "\n")
 end
 
 ------------------------------------------------------------------------ checks
@@ -430,7 +439,7 @@ function t.checkMenuOpens()
     t.closeWindows()
 end
 
-function t.checkUnlocked()
+function t.checkNothingBlocked()
     t.checkMenuOpens()
     t.goTo(10)
     t.hold(0.5, 0.3)

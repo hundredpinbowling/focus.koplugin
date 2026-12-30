@@ -8,3 +8,5 @@ During a focus session we block all touch input except a list of allowed actions
 - Restarting KOReader always clears a focus session. This is a deliberate way out if the plugin misbehaves, accepted even though it bypasses the exit phrase.
 - We depend on KOReader's internal input handling, which may change between releases. The minimum supported code is v2026.07.1 (the same commit as v2026.07.2).
 - KOReader's own "Disable touch input" is not sufficient as is: it switches itself off when the device wakes and whenever a popup appears.
+- A focus session continues when KOReader reloads the same book, which it does by itself after some font and layout changes. Otherwise such a reload would end the session without the exit phrase. The session is handed over in memory only; closing the book or opening another still ends it.
+- Starting a focus session turns off page flipping and bookmark flipping in paged documents, because they turn page-turn gestures into skimming. They stay off afterwards: they are temporary modes, not settings, so this is an accepted exception to leaving everything as it was.

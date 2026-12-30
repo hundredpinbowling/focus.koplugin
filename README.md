@@ -21,7 +21,7 @@ The tests drive a real KOReader without a visible window. The first run download
 Update KOReader first if it is older than v2026.07.1.
 
 - [ ] Sleep and wake during a session: still blocked, and the time left has gone down
-- [ ] Sleep past the end: everything is unlocked
+- [ ] Sleep past the end: the session has ended and nothing is blocked
 - [ ] Brightness, warmth and light on/off work from the focus panel and by gesture
 - [ ] Tapping the top of the screen opens the focus panel reliably
 - [ ] The exit phrase can be typed without frustration

@@ -192,7 +192,7 @@ function Focus:timeLeftText()
 end
 
 -- Ends the session if its time is up. Scheduled tasks stand still while the
--- device sleeps, so this is also called on wake and on any input.
+-- device sleeps, so this is also called on wake; onInputEvent covers any input.
 function Focus:checkTime()
     if not self.end_time then return end
     UIManager:unschedule(self.on_time_up)
@@ -227,11 +227,13 @@ function Focus:endSession()
     self:closeWindow("reminder")
 end
 
+-- The window may be gone already, by a tap outside it or a timeout. Closing it
+-- again would refresh the screen where it was.
 function Focus:closeWindow(name)
-    if self[name] then
+    if UIManager:isWidgetShown(self[name]) then
         UIManager:close(self[name])
-        self[name] = nil
     end
+    self[name] = nil
 end
 
 function Focus:onCloseDocument()
@@ -296,7 +298,7 @@ function Focus:handleGesture(ges)
         return
     end
 
-    local only_top_menu = false -- set once the gesture turns out to be blocked
+    local blocked = false -- if so, only the top menu area can still answer it
     for _i, zone in ipairs(self.ui._ordered_touch_zones) do
         local id = zone.def.id
         if TOP_MENU_ZONES[id] then
@@ -309,16 +311,16 @@ function Focus:handleGesture(ges)
                 end
                 return
             end
-        elseif not only_top_menu then
+        elseif not blocked then
             if BOTTOM_PANEL_ZONES[id] then
-                only_top_menu = zone.gs_range:match(ges) and self:opensMenu(ges, "north")
-                if only_top_menu and ges.ges == "pan" then self.menu_drag = "bottom" end
+                blocked = zone.gs_range:match(ges) and self:opensMenu(ges, "north")
+                if blocked and ges.ges == "pan" then self.menu_drag = "bottom" end
             elseif PAGE_TURN_ZONES[id] then
                 if zone.gs_range:match(ges) and zone.handler(ges) then return end
             elseif self:isAssignableGesture(id) and zone.gs_range:match(ges) then
                 local handled
-                handled, only_top_menu = self:runAssignedActions(zone, ges)
-                if handled and not only_top_menu then return end
+                handled, blocked = self:runAssignedActions(zone, ges)
+                if handled and not blocked then return end
             end
         end
     end
