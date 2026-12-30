@@ -27,7 +27,7 @@ run_one() {
     local spec="$1" index="$2" name="$3"
     local profile="$runs/$spec-$index"
     mkdir -p "$profile/home/patches" "$profile/home/plugins" "$profile/books"
-    ln -s "$here/../focus.koplugin" "$profile/home/plugins/focus.koplugin"
+    ln -s "$(dirname "$here")" "$profile/home/plugins/focus.koplugin"
     ln -s "$here/driver.lua" "$profile/home/patches/1-driver.lua"
     ln -s "$here/driver.lua" "$profile/home/patches/2-driver.lua"
     cp "$here"/fixtures/* "$profile/books/"
