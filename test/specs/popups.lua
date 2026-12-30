@@ -1,0 +1,37 @@
+return {
+    { "a popup can be dismissed, and blocking resumes", function(t)
+        t.goTo(10)
+        t.startSession()
+        t.popup("Low battery")
+        t.check(t.see("^Low battery$"))
+        t.tapText("Understood")
+        t.equal(#t.windows(), 0, "windows")
+        t.checkBlocked("long-press after a popup", function() t.hold(0.5, 0.5) end)
+        t.wait(2.2)
+        t.checkBlocked("pinch after a popup", function() t.pinch() end)
+    end },
+    { "the book can't be reached around a popup", function(t)
+        t.goTo(10)
+        t.startSession()
+        t.popup("Low battery")
+        t.pinch()
+        t.twoFingerTap(0.05, 0.05, 0.95, 0.95)
+        t.equal(#t.windows(), 1, "windows")
+        t.equal(t.page(), 10, "page")
+    end },
+    { "a popup during sleep does not lift blocking", function(t)
+        t.startSession()
+        t.popup("Low battery")
+        t.sleep(5)
+        t.tapText("Understood")
+        t.check(t.sessionIsActive())
+    end },
+    { "a popup is still shown when the time runs out", function(t)
+        t.startSession()
+        t.popup("Low battery")
+        t.pass(31)
+        t.check(t.see("^Low battery$"))
+        t.tapText("Understood")
+        t.check(not t.sessionIsActive())
+    end },
+}

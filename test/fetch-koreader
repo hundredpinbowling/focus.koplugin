@@ -1,0 +1,45 @@
+#!/bin/bash
+# Fetch an official KOReader build into .koreader/ and verify its checksum.
+#   test/fetch-koreader            the minimum supported release
+#   test/fetch-koreader nightly    the latest nightly
+# Prints the directory containing reader.lua.
+set -euo pipefail
+
+RELEASE=v2026.07.1
+RELEASE_SHA256=299aadb28147a25e9432ced1214ea444a4184393b5ae97cf42402c8a61b1a1b0
+NIGHTLY_URL=https://build.koreader.rocks/download/nightly
+
+[ "$(uname -m)" = x86_64 ] || { echo "Only x86_64 Linux is supported" >&2; exit 1; }
+
+cache="$(cd "$(dirname "$0")/.." && pwd)/.koreader"
+mkdir -p "$cache"
+
+if [ "${1:-release}" = nightly ]; then
+    version="$(curl -sSfL "$NIGHTLY_URL/" | grep -o 'href="v\?[0-9][^"/]*/"' | tail -n1 | cut -d'"' -f2 | tr -d /)"
+    [ -n "$version" ] || { echo "No nightly found" >&2; exit 1; }
+else
+    version="$RELEASE"
+fi
+
+target="$cache/$version"
+if [ ! -d "$target" ]; then
+    work="$(mktemp -d "$cache/tmp.XXXXXX")"
+    trap 'rm -rf "$work"' EXIT
+    if [ "${1:-release}" = nightly ]; then
+        file="$(curl -sSfL "$NIGHTLY_URL/$version/" | grep -o 'href="koreader-linux-x86_64-[^"]*\.tar\.xz"' | head -n1 | cut -d'"' -f2)"
+        [ -n "$file" ] || { echo "No Linux build in nightly $version" >&2; exit 1; }
+        url="$NIGHTLY_URL/$version/$file"
+        sha256="$(curl -sSfL "$url.sha256" | grep -oE '[0-9a-f]{64}' | head -n1)"
+        [ -n "$sha256" ] || { echo "No published checksum for $file" >&2; exit 1; }
+    else
+        url="https://github.com/koreader/koreader/releases/download/$RELEASE/koreader-linux-x86_64-$RELEASE.tar.xz"
+        sha256="$RELEASE_SHA256"
+    fi
+    echo "Downloading KOReader $version" >&2
+    curl -sSfL -o "$work/koreader.tar.xz" "$url"
+    echo "$sha256  $work/koreader.tar.xz" | sha256sum --check --quiet >&2
+    mkdir "$work/unpacked"
+    tar -xJf "$work/koreader.tar.xz" -C "$work/unpacked"
+    mv "$work/unpacked" "$target"
+fi
+echo "$target/lib/koreader"
